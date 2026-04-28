@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Trading Agent Dashboard</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: #0a0a0f;
+    color: #c8c8d8;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', monospace;
+    min-height: 100vh;
+    padding: 16px;
+    font-size: 13px;
+  }
+  .mono { font-family: 'SF Mono', Monaco, 'Cascadia Code', monospace; }
+
+  /* ═══════ HEADER ═══════ */
+  #header {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    padding: 14px 20px;
+    background: #0c0c14;
+    border: 1px solid #1e1e2e;
+    border-radius: 8px;
+    margin-bottom: 12px;
+  }
+  #dot {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: #2dce6e;
+    box-shadow: 0 0 8px #2dce6e;
+  }
+  #title { color: #e8e8f0; font-weight: 700; font-size: 14px; letter-spacing: 2px; }
+  #version { color: #555570; font-size: 11px; }
+  .header-pill {
+    font-size: 11px;
+    padding: 4px 12px;
+    border-radius: 20px;
+    border: 1px solid #2a2a3a;
+    background: #0e0e18;
+    white-space: nowrap;
+  }
+  #refresh-info { margin-left: auto; font-size: 11px; color: #555570; display: flex; align-items: center; gap: 12px; }
+  #refresh-btn {
+    background: #151528;
+    border: 1px solid #2e2e50;
+    color: #8888cc;
+    padding: 6px 14px;
+    border-radius: 6px;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  #refresh-btn:hover { background: #1e1e38; }
+
+  /* ═══════ ALERTES ═══════ */
+  .alert {
+    padding: 12px 20px;
+    border-radius: 8px;
+    margin-bottom: 12px;
+    display: none;
+    font-size: 12px;
+  }
+  .alert-critical { background: #1a0d0d; border: 1px solid #5c1a1a; color: #ce6d6d; }
+  .alert-warning { background: #1a1608; border: 1px solid #5c4a1a; color: #e6a817; }
+  .alert-info { background: #0d1a2b; border: 1px solid #1a3a5c; color: #6d8ece; }
+  .alert-title { font-weight: 700; letter-spacing: 2px; font-size: 11px; margin-bottom: 4px; }
+  .alert-msg { font-size: 12px; opacity: 0.85; }
+
+  /* ═══════ GRILLE STATS ═══════ */
+  #stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .stat-card {
+    background: #0e0e18;
+    border: 1px solid #1e1e2e;
+    border-radius: 8px;
+    padding: 14px 16px;
+  }
+  .stat-label {
+    font-size: 10px;
+    color: #555570;
+    letter-spacing: 2px;
+    margin-bottom: 6px;
+    font-weight: 600;
+  }
+  .stat-value { font-size: 24px; font-weight: 700; color: #e8e8f0; }
+  .stat-sub { font-size: 11px; color: #555570; margin-top: 4px; }
+  .green { color: #2dce6e; }
+  .red { color: #ce2d2d; }
+  .yellow { color: #e6a817; }
+  .grey { color: #555570; }
+
+  /* ═══════ SANTE AGENT ═══════ */
+  #health-section {
+    background: #0e0e18;
+    border: 1px solid #1e1e2e;
+    border-radius: 8px;
+    padding: 14px 20px;
+    margin-bottom: 12px;
+  }
+  .section-title {
+    font-size: 10px;
+    color: #3a3a5c;
+    letter-spacing: 3px;
+    margin-bottom: 10px;
+    font-weight: 700;
+  }
+  #health-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 20px;
+  }
+  .health-item { display: flex; flex-direction: column; gap: 2px; }
+  .health-label { font-size: 10px; color: #666688; text-transform: uppercase; letter-spacing: 1px; }
+  .health-value { font-size: 16px; color: #e8e8f0; font-weight: 600; }
+  .health-value.bad { color: #ce6d6d; }
+  .health-value.good { color: #2dce6e; }
+  .health-sub { font-size: 10px; color: #555570; }
+
+  /* ═══════ DEUX COLONNES ═══════ */
+  #two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+  .panel {
+    background: #0e0e18;
+    border: 1px solid #1e1e2e;
+    border-radius: 8px;
+    padding: 14px 18px;
+  }
+
+  /* ═══════ TABLEAUX ═══════ */
+  table { width: 100%; border-collapse: collapse; }
+  th {
+    font-size: 10px;
+    color: #3a3a5c;
+    letter-spacing: 1px;
+    font-weight: 600;
+    text-align: left;
+    padding: 6px 8px;
+    border-bottom: 1px solid #1e1e2e;
+  }
+  th.num { text-align: right; }
+  td {
+    padding: 8px 8px;
+    font-size: 12px;
+    border-bottom: 1px solid #14141e;
+  }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  td.sym { font-weight: 700; color: #e8e8f0; }
+  td.reason { color: #666688; font-size: 11px; font-style: italic; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: #14141e; }
+  .empty { color: #3a3a5c; font-size: 11px; padding: 12px 0; text-align: center; font-style: italic; }
+
+  /* ═══════ BADGES ═══════ */
+  .badge {
+    padding: 2px 8px;
+    border-radius: 3px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    display: inline-block;
+  }
+  .b-buy { background: #0d2b1a; border: 1px solid #1a5c35; color: #2dce6e; }
+  .b-sell { background: #2b0d0d; border: 1px solid #5c1a1a; color: #ce2d2d; }
+  .b-hold { background: #1a1a20; border: 1px solid #3a3a50; color: #8888aa; }
+  .b-tp { background: #0d2b1a; border: 1px solid #1a5c35; color: #2dce6e; }
+  .b-sl { background: #2b0d0d; border: 1px solid #5c1a1a; color: #ce2d2d; }
+  .b-timeout { background: #1a1608; border: 1px solid #5c4a1a; color: #e6a817; }
+  .b-claude { background: #0d1a2b; border: 1px solid #1a3a5c; color: #6d8ece; }
+
+  /* ═══════ GEO NEWS ═══════ */
+  #geo-section { margin-bottom: 12px; }
+  .geo-card {
+    background: #0e0e18;
+    border: 1px solid #1e1e2e;
+    border-radius: 6px;
+    padding: 10px 14px;
+    margin-bottom: 6px;
+  }
+  .geo-card.has-event { border-color: #5c4a1a; }
+  .geo-zone { font-size: 11px; color: #6d8ece; font-weight: 700; letter-spacing: 1px; }
+  .geo-actifs { font-size: 10px; color: #555570; margin-left: 8px; }
+  .geo-title { font-size: 11px; color: #888; margin-top: 3px; }
+  .geo-event { font-size: 11px; color: #e6a817; margin-top: 4px; font-weight: 600; }
+
+  /* ═══════ CLAUDE COMMENTARY ═══════ */
+  #commentary {
+    background: #0c0c1a;
+    border: 1px solid #2a2a4a;
+    border-radius: 8px;
+    padding: 12px 18px;
+    font-size: 12px;
+    color: #888;
+    line-height: 1.5;
+    margin-bottom: 12px;
+  }
+  #commentary .prefix { color: #3a3a5c; font-weight: 700; letter-spacing: 1px; }
+</style>
+</head>
+<body>
+
+<!-- ═══════ HEADER ═══════ -->
+<div id="header">
+  <div id="dot"></div>
+  <span id="title">TRADING AGENT</span>
+  <span id="version" class="mono">v—.—.—</span>
+  <span id="mood" class="header-pill">—</span>
+  <span id="fng" class="header-pill">F&amp;G —</span>
+  <span id="weekly" class="header-pill">Sem: —</span>
+  <span id="mode" class="header-pill">Mode: —</span>
+  <div id="refresh-info">
+    <span id="last-run">Dernier cycle: —</span>
+    <span id="next-refresh">Auto-refresh: 60s</span>
+    <button id="refresh-btn" onclick="loadAll()">↻ Refresh</button>
+  </div>
+</div>
+
+<!-- ═══════ ALERTES ═══════ -->
+<div id="alert-critical" class="alert alert-critical"></div>
+<div id="alert-warning" class="alert alert-warning"></div>
+<div id="alert-info" class="alert alert-info"></div>
+
+<!-- ═══════ COMMENTARY ═══════ -->
+<div id="commentary"><span class="prefix">claude //</span> <span id="commentary-text">En attente...</span></div>
+
+<!-- ═══════ STATS GRID ═══════ -->
+<div id="stats-grid">
+  <div class="stat-card">
+    <div class="stat-label">EQUITY</div>
+    <div class="stat-value mono" id="s-equity">—</div>
+    <div class="stat-sub" id="s-equity-sub">—</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">PNL TOTAL</div>
+    <div class="stat-value mono" id="s-pnl">—</div>
+    <div class="stat-sub" id="s-pnl-sub">—</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">WIN RATE</div>
+    <div class="stat-value mono" id="s-winrate">—</div>
+    <div class="stat-sub" id="s-winrate-sub">—</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">PROFIT FACTOR</div>
+    <div class="stat-value mono" id="s-pf">—</div>
+    <div class="stat-sub grey">seuil sain: 1.5+</div>
+  </div>
+</div>
+
+<!-- ═══════ SANTE AGENT ═══════ -->
+<div id="health-section">
+  <div class="section-title">SANTE DE L'AGENT</div>
+  <div id="health-grid">
+    <div class="health-item">
+      <span class="health-label">Cash dormant</span>
+      <span class="health-value mono" id="h-cash">—</span>
+      <span class="health-sub" id="h-cash-sub">—</span>
+    </div>
+    <div class="health-item">
+      <span class="health-label">Positions</span>
+      <span class="health-value mono" id="h-positions">—</span>
+      <span class="health-sub" id="h-positions-sub">—</span>
+    </div>
+    <div class="health-item">
+      <span class="health-label">Dernier BUY</span>
+      <span class="health-value mono" id="h-lastbuy">—</span>
+      <span class="health-sub" id="h-lastbuy-sub">—</span>
+    </div>
+    <div class="health-item">
+      <span class="health-label">Sharpe</span>
+      <span class="health-value mono" id="h-sharpe">—</span>
+      <span class="health-sub" id="h-sharpe-sub">—</span>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════ DEUX COLONNES ═══════ -->
+<div id="two-col">
+  <div class="panel">
+    <div class="section-title">POSITIONS OUVERTES</div>
+    <table>
+      <thead>
+        <tr>
+          <th>Symbol</th>
+          <th class="num">Qty</th>
+          <th class="num">Entry</th>
+          <th class="num">Now</th>
+          <th class="num">PnL $</th>
+          <th class="num">PnL %</th>
+          <th class="num">Jours</th>
+        </tr>
+      </thead>
+      <tbody id="positions-body">
+        <tr><td colspan="7" class="empty">Chargement...</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="panel">
+    <div class="section-title">SIGNAUX ACTIFS (BUY / SELL)</div>
+    <table>
+      <thead>
+        <tr>
+          <th>Symbol</th>
+          <th>Signal</th>
+          <th class="num">Conf</th>
+          <th>Raison</th>
+        </tr>
+      </thead>
+      <tbody id="signals-body">
+        <tr><td colspan="4" class="empty">Chargement...</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ═══════ DERNIERS TRADES ═══════ -->
+<div class="panel" style="margin-bottom: 12px;">
+  <div class="section-title">DERNIERS TRADES CLOS</div>
+  <table>
+    <thead>
+      <tr>
+        <th>Date</th>
+        <th>Symbol</th>
+        <th>Cause</th>
+        <th class="num">Qty</th>
+        <th class="num">PnL</th>
+      </tr>
+    </thead>
+    <tbody id="trades-body">
+      <tr><td colspan="5" class="empty">Chargement...</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- ═══════ GEO NEWS ═══════ -->
+<div id="geo-section">
+  <div class="section-title">GEO-NEWS</div>
+  <div id="geo-body"></div>
+</div>
+
+<script>
+const R = 'https://trading-relay.patrice-thimon.workers.dev';
+const REFRESH_MS = 60000;
+
+// Parser avec fallback silencieux
+async function fetchJSON(path) {
+  try {
+    const res = await fetch(R + path);
+    if (!res.ok) return null;
+    return await res.json();
+  } catch (e) {
+    console.error('Fetch failed:', path, e);
+    return null;
+  }
+}
+
+function fmt$(n, signed = false) {
+  if (n === null || n === undefined || isNaN(n)) return '—';
+  const abs = Math.abs(n);
+  const sign = signed && n > 0 ? '+' : n < 0 ? '-' : signed ? '+' : '';
+  return sign + '$' + abs.toLocaleString('en-US', { maximumFractionDigits: 2, minimumFractionDigits: 2 });
+}
+
+function fmtPct(n, signed = true) {
+  if (n === null || n === undefined || isNaN(n)) return '—';
+  const sign = signed && n > 0 ? '+' : '';
+  return sign + n.toFixed(2) + '%';
+}
+
+function timeSince(iso) {
+  if (!iso) return '—';
+  const ms = Date.now() - new Date(iso).getTime();
+  const h = Math.floor(ms / (1000 * 60 * 60));
+  const d = Math.floor(h / 24);
+  if (d >= 1) return `il y a ${d}j ${h % 24}h`;
+  if (h >= 1) return `il y a ${h}h`;
+  const m = Math.floor(ms / (1000 * 60));
+  return `il y a ${m}min`;
+}
+
+async function loadAll() {
+  document.getElementById('refresh-btn').textContent = '↻ ...';
+  try {
+    await Promise.all([
+      loadHeader(),
+      loadStats(),
+      loadHealth(),
+      loadPositions(),
+      loadSignals(),
+      loadTrades(),
+      loadGeo(),
+    ]);
+    await checkAlerts();
+  } catch (e) {
+    console.error('loadAll error', e);
+  }
+  document.getElementById('refresh-btn').textContent = '↻ Refresh';
+}
+
+async function loadHeader() {
+  const [state, fng, weekly, debug] = await Promise.all([
+    fetchJSON('/state'),
+    fetchJSON('/feargreed'),
+    fetchJSON('/weekly'),
+    fetchJSON('/debug'),
+  ]);
+
+  if (debug && debug.version) {
+    document.getElementById('version').textContent = debug.version;
+  }
+
+  if (state) {
+    if (state.lastRun) {
+      const t = new Date(state.lastRun);
+      document.getElementById('last-run').textContent = 'Dernier cycle: ' + t.toLocaleTimeString('fr-FR');
+    }
+    if (state.lastMood) {
+      const moodColors = { bullish: '#2dce6e', bearish: '#ce2d2d', neutral: '#8888aa', mixed: '#e6a817', cautious: '#e6a817' };
+      const el = document.getElementById('mood');
+      el.textContent = state.lastMood.toUpperCase();
+      el.style.color = moodColors[state.lastMood] || '#8888aa';
+    }
+    if (state.lastCommentary) {
+      document.getElementById('commentary-text').textContent = state.lastCommentary;
+    }
+  }
+
+  if (fng && fng.value) {
+    const v = fng.value;
+    const color = v <= 25 ? '#2dce6e' : v <= 45 ? '#5dce8e' : v <= 55 ? '#8888aa' : v <= 75 ? '#e6a817' : '#ce2d2d';
+    const el = document.getElementById('fng');
+    el.textContent = `F&G ${v} — ${fng.label}`;
+    el.style.color = color;
+  }
+
+  if (weekly) {
+    const el = document.getElementById('weekly');
+    el.textContent = `Sem: ${weekly.pct >= 0 ? '+' : ''}${weekly.pct}%`;
+    el.style.color = weekly.pct >= 0 ? '#2dce6e' : '#ce2d2d';
+
+    const mel = document.getElementById('mode');
+    mel.textContent = `Mode: ${weekly.mode}`;
+    mel.style.color = weekly.mode === 'CONSERVATIVE' ? '#2dce6e' : weekly.mode === 'DEFENSIVE' ? '#ce2d2d' : '#8888aa';
+  }
+}
+
+async function loadStats() {
+  const [account, perf] = await Promise.all([
+    fetchJSON('/account'),
+    fetchJSON('/performance'),
+  ]);
+
+  if (account) {
+    const equity = parseFloat(account.equity || 0);
+    const lastEquity = parseFloat(account.last_equity || equity);
+    const dayPnl = equity - lastEquity;
+    document.getElementById('s-equity').textContent = fmt$(equity);
+    const sub = document.getElementById('s-equity-sub');
+    sub.textContent = `${dayPnl >= 0 ? '+' : ''}${fmt$(dayPnl).replace('+', '')} auj.`;
+    sub.className = 'stat-sub ' + (dayPnl >= 0 ? 'green' : 'red');
+  }
+
+  if (perf) {
+    const totalPnl = perf.totalPnl;
+    const pnlEl = document.getElementById('s-pnl');
+    pnlEl.textContent = fmt$(totalPnl, true);
+    pnlEl.className = 'stat-value mono ' + (totalPnl >= 0 ? 'green' : 'red');
+    document.getElementById('s-pnl-sub').textContent = `${perf.wins} gains / ${perf.losses} pertes`;
+
+    const wrEl = document.getElementById('s-winrate');
+    wrEl.textContent = perf.winRate + '%';
+    wrEl.className = 'stat-value mono ' + (perf.winRate >= 50 ? 'green' : perf.winRate >= 33 ? 'yellow' : 'red');
+    document.getElementById('s-winrate-sub').textContent = `sur ${perf.closedTrades} clos`;
+
+    const pfEl = document.getElementById('s-pf');
+    pfEl.textContent = perf.profitFactor.toFixed(2) + 'x';
+    pfEl.className = 'stat-value mono ' + (perf.profitFactor >= 1.5 ? 'green' : perf.profitFactor >= 1 ? 'yellow' : 'red');
+  }
+}
+
+async function loadHealth() {
+  const [account, positions, trades, perf] = await Promise.all([
+    fetchJSON('/account'),
+    fetchJSON('/positions'),
+    fetchJSON('/trades'),
+    fetchJSON('/performance'),
+  ]);
+
+  // Cash dormant
+  if (account) {
+    const cash = parseFloat(account.cash || 0);
+    const equity = parseFloat(account.equity || 1);
+    const cashPct = (cash / equity) * 100;
+    document.getElementById('h-cash').textContent = fmt$(cash);
+    const cashEl = document.getElementById('h-cash');
+    cashEl.className = 'health-value mono ' + (cashPct > 70 ? 'bad' : cashPct > 40 ? '' : 'good');
+    document.getElementById('h-cash-sub').textContent = cashPct.toFixed(0) + '% du capital';
+  }
+
+  // Positions
+  if (positions && Array.isArray(positions)) {
+    const count = positions.length;
+    document.getElementById('h-positions').textContent = `${count}/10`;
+    document.getElementById('h-positions-sub').textContent = count === 0 ? 'aucune ouverte' : count < 3 ? 'sous-utilisation' : 'actif';
+  }
+
+  // Dernier BUY
+  if (trades && trades.trades) {
+    const buys = trades.trades.filter(t => t.action === 'BUY').sort((a, b) => new Date(b.ts) - new Date(a.ts));
+    if (buys.length > 0) {
+      const last = buys[0];
+      document.getElementById('h-lastbuy').textContent = last.sym;
+      document.getElementById('h-lastbuy-sub').textContent = timeSince(last.ts);
+      const ms = Date.now() - new Date(last.ts).getTime();
+      const h = ms / (1000 * 60 * 60);
+      document.getElementById('h-lastbuy').className = 'health-value mono ' + (h > 72 ? 'bad' : h > 24 ? '' : 'good');
+    } else {
+      document.getElementById('h-lastbuy').textContent = 'Aucun';
+    }
+  }
+
+  // Sharpe
+  if (perf && perf.sharpe !== undefined) {
+    document.getElementById('h-sharpe').textContent = perf.sharpe.toFixed(2);
+    document.getElementById('h-sharpe').className = 'health-value mono ' + (perf.sharpe >= 1 ? 'good' : perf.sharpe >= 0 ? '' : 'bad');
+    document.getElementById('h-sharpe-sub').textContent = `grade ${perf.grade || '?'}`;
+  }
+}
+
+async function loadPositions() {
+  // Nouvelle route /positions-enriched qui renvoie les positions avec days_held calculé côté serveur
+  const positions = await fetchJSON('/positions-enriched');
+  const tbody = document.getElementById('positions-body');
+  if (!positions || !Array.isArray(positions) || positions.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="7" class="empty">Aucune position ouverte</td></tr>';
+    return;
+  }
+  tbody.innerHTML = positions.map(p => {
+    const qty = parseFloat(p.qty);
+    const entry = parseFloat(p.avg_entry_price);
+    const now = parseFloat(p.current_price);
+    const pnl = parseFloat(p.unrealized_pl || 0);
+    const pnlPct = parseFloat(p.unrealized_plpc || 0) * 100;
+    const pnlClass = pnl >= 0 ? 'green' : 'red';
+    const days = p.days_held !== undefined && p.days_held !== null ? p.days_held.toFixed(1) : '—';
+    // Alerte visuelle : rouge si >=5j (timeout possible), jaune si 4-5j, gris sinon
+    const daysClass = p.days_held >= 5 ? 'red' : p.days_held >= 4 ? 'yellow' : '';
+    return `<tr>
+      <td class="sym">${p.symbol}</td>
+      <td class="num mono">${qty}</td>
+      <td class="num mono">$${entry.toFixed(2)}</td>
+      <td class="num mono">$${now.toFixed(2)}</td>
+      <td class="num mono ${pnlClass}">${fmt$(pnl, true)}</td>
+      <td class="num mono ${pnlClass}">${fmtPct(pnlPct)}</td>
+      <td class="num mono ${daysClass}">${days}j</td>
+    </tr>`;
+  }).join('');
+}
+
+async function loadSignals() {
+  const state = await fetchJSON('/state');
+  const tbody = document.getElementById('signals-body');
+  if (!state || !state.lastDecisions) {
+    tbody.innerHTML = '<tr><td colspan="4" class="empty">Aucun signal</td></tr>';
+    return;
+  }
+  const active = Object.entries(state.lastDecisions)
+    .filter(([_, d]) => (d.signal || d.s) !== 'HOLD')
+    .sort((a, b) => (b[1].confidence || b[1].c || 0) - (a[1].confidence || a[1].c || 0));
+  if (active.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="4" class="empty">Tous en HOLD</td></tr>';
+    return;
+  }
+  tbody.innerHTML = active.map(([sym, d]) => {
+    const sig = d.signal || d.s;
+    const conf = d.confidence ?? d.c ?? 0;
+    const reason = (d.reason || d.r || '').substring(0, 50);
+    const badgeClass = sig === 'BUY' ? 'b-buy' : sig === 'SELL' ? 'b-sell' : 'b-hold';
+    return `<tr>
+      <td class="sym">${sym}</td>
+      <td><span class="badge ${badgeClass}">${sig}</span></td>
+      <td class="num mono">${conf}%</td>
+      <td class="reason">${reason}</td>
+    </tr>`;
+  }).join('');
+}
+
+async function loadTrades() {
+  const data = await fetchJSON('/trades');
+  const tbody = document.getElementById('trades-body');
+  if (!data || !data.trades) {
+    tbody.innerHTML = '<tr><td colspan="5" class="empty">Aucun trade</td></tr>';
+    return;
+  }
+  const closed = data.trades.filter(t => t.action === 'SELL' && t.pnl !== null)
+    .sort((a, b) => new Date(b.ts) - new Date(a.ts))
+    .slice(0, 10);
+  if (closed.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="5" class="empty">Aucun trade clos</td></tr>';
+    return;
+  }
+  tbody.innerHTML = closed.map(t => {
+    const d = new Date(t.ts);
+    const dt = d.toLocaleDateString('fr-FR') + ' ' + d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+    const pnl = parseFloat(t.pnl);
+    const pnlClass = pnl >= 0 ? 'green' : 'red';
+    const reason = t.reason || 'inconnu';
+    const badgeClass = reason === 'timeout' ? 'b-timeout' : reason === 'claude_crypto' ? 'b-claude' : reason.includes('stop') ? 'b-sl' : reason.includes('profit') ? 'b-tp' : 'b-hold';
+    return `<tr>
+      <td class="mono grey">${dt}</td>
+      <td class="sym">${t.sym}</td>
+      <td><span class="badge ${badgeClass}">${reason}</span></td>
+      <td class="num mono">${t.qty}</td>
+      <td class="num mono ${pnlClass}">${fmt$(pnl, true)}</td>
+    </tr>`;
+  }).join('');
+}
+
+async function loadGeo() {
+  const data = await fetchJSON('/news-geo');
+  const body = document.getElementById('geo-body');
+  if (!data || !data.zones || data.zones.length === 0) {
+    body.innerHTML = '<div class="empty">Indisponible</div>';
+    return;
+  }
+  body.innerHTML = data.zones.map(z => {
+    const hasEvent = z.hasEvent || (z.events && z.events.length > 0);
+    const title = z.titres?.[0] || '';
+    const event = z.events?.[0] ? `<div class="geo-event">⚡ ${z.events[0]}</div>` : '';
+    return `<div class="geo-card ${hasEvent ? 'has-event' : ''}">
+      <span class="geo-zone">${z.zone}</span>
+      <span class="geo-actifs">${z.actifs.slice(0, 4).join(' · ')}</span>
+      <div class="geo-title">${title}</div>
+      ${event}
+    </div>`;
+  }).join('');
+}
+
+// ═══════ ALERTES INTELLIGENTES ═══════
+async function checkAlerts() {
+  const [account, trades, perf] = await Promise.all([
+    fetchJSON('/account'),
+    fetchJSON('/trades'),
+    fetchJSON('/performance'),
+  ]);
+
+  const critical = document.getElementById('alert-critical');
+  const warning = document.getElementById('alert-warning');
+  const info = document.getElementById('alert-info');
+
+  critical.style.display = 'none';
+  warning.style.display = 'none';
+  info.style.display = 'none';
+
+  // Alerte CRITIQUE : expectancy négative sur échantillon suffisant
+  if (perf && perf.closedTrades >= 15 && perf.profitFactor < 1) {
+    critical.innerHTML = `<div class="alert-title">⚠ STRATEGIE NON RENTABLE</div>
+      <div class="alert-msg">Profit Factor ${perf.profitFactor.toFixed(2)}x sur ${perf.closedTrades} trades clos. Win rate ${perf.winRate}%. Revoir sizing et critères d'entrée prioritairement.</div>`;
+    critical.style.display = 'block';
+    return;
+  }
+
+  // Alerte WARNING : agent dormant (>3 jours sans BUY)
+  if (trades && trades.trades) {
+    const buys = trades.trades.filter(t => t.action === 'BUY').sort((a, b) => new Date(b.ts) - new Date(a.ts));
+    if (buys.length > 0) {
+      const lastBuy = new Date(buys[0].ts);
+      const hours = (Date.now() - lastBuy.getTime()) / (1000 * 60 * 60);
+      if (hours > 72) {
+        warning.innerHTML = `<div class="alert-title">⚠ AGENT DORMANT</div>
+          <div class="alert-msg">Dernier BUY il y a ${Math.floor(hours / 24)}j. Seuils d'entrée trop stricts pour le régime actuel ? (RSI<38, confidence>60%)</div>`;
+        warning.style.display = 'block';
+      }
+    }
+  }
+
+  // Alerte INFO : cash excessif
+  if (account) {
+    const cash = parseFloat(account.cash || 0);
+    const equity = parseFloat(account.equity || 1);
+    const cashPct = (cash / equity) * 100;
+    if (cashPct > 70 && warning.style.display === 'none') {
+      info.innerHTML = `<div class="alert-title">CAPITAL SOUS-UTILISE</div>
+        <div class="alert-msg">${cashPct.toFixed(0)}% du capital en cash (${fmt$(cash)}). L'agent n'exploite pas pleinement les opportunités.</div>`;
+      info.style.display = 'block';
+    }
+  }
+}
+
+// Init
+loadAll();
+setInterval(loadAll, REFRESH_MS);
+</script>
+
+</body>
+</html>
